@@ -1,0 +1,77 @@
+name: btl_web_nguyenvanan_k235480106002
+
+services:
+  nginx:
+    image: nginx:stable-alpine
+    container_name: an_nginx
+    restart: unless-stopped
+    depends_on:
+      - nodered
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./sites:/usr/share/nginx/sites:ro
+    ports:
+      - "127.0.0.1:8081:80"
+    networks: [webnet]
+
+  nodered:
+    image: nodered/node-red:latest
+    container_name: an_nodered
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    volumes:
+      - ./nodered/data:/data
+    ports:
+      - "127.0.0.1:1880:1880"
+    networks: [webnet]
+
+  mariadb:
+    image: mariadb:11
+    container_name: an_mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [webnet]
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    container_name: an_phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      PMA_HOST: mariadb
+    ports:
+      - "127.0.0.1:8080:80"
+    networks: [webnet]
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: an_cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    depends_on:
+      - nginx
+    networks: [webnet]
+
+networks:
+  webnet:
+    driver: bridge
+
+volumes:
+  mariadb_data:

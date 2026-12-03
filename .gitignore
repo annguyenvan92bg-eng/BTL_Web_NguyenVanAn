@@ -1,0 +1,4 @@
+.env
+nodered/data/
+*.log
+.DS_Store

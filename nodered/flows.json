@@ -1,0 +1,59 @@
+[
+  {
+    "id": "f6a1b2c3d4e5f601",
+    "type": "tab",
+    "label": "BTL_Web_NguyenVanAn_K235480106002",
+    "disabled": false,
+    "info": "Nguyễn Văn An - K235480106002 - K59KTP.K01\nAPI: GET /api/dssv?min=&sort="
+  },
+  {
+    "id": "a1b2c3d4e5f60001",
+    "type": "http in",
+    "z": "f6a1b2c3d4e5f601",
+    "name": "GET /api/dssv",
+    "url": "/api/dssv",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 160,
+    "y": 120,
+    "wires": [
+      [
+        "a1b2c3d4e5f60002"
+      ]
+    ]
+  },
+  {
+    "id": "a1b2c3d4e5f60002",
+    "type": "function",
+    "z": "f6a1b2c3d4e5f601",
+    "name": "Loc va sap xep",
+    "func": "const DATA = [\n  { name: \"Nguyễn Văn An\", money: 520 },\n  { name: \"Anna\", money: 123 },\n  { name: \"Dammy\", money: 456 },\n  { name: \"Bình\", money: 300 },\n  { name: \"Chi\", money: 456 },\n  { name: \"Hoa\", money: 610 }\n];\n\nconst q = (msg.req && msg.req.query) || {};\nconst minText = q.min === undefined ? \"\" : String(q.min).trim();\nconst min = minText === \"\" ? 0 : Number(minText);\n\nif (!Number.isFinite(min) || min < 0) {\n  msg.statusCode = 400;\n  msg.payload = { ok: 0, msg: \"min phải là số không âm\", dssv: [] };\n  return msg;\n}\n\nconst dssv = DATA\n  .filter(sv => sv.money >= min)\n  .sort((a, b) => q.sort === \"asc\" ? a.money - b.money : b.money - a.money);\n\nconst tong = dssv.reduce((s, sv) => s + sv.money, 0);\n\nmsg.statusCode = 200;\nmsg.payload = {\n  ok: 1,\n  msg: \"thành công\",\n  tong: tong,\n  dssv: dssv\n};\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 120,
+    "wires": [
+      [
+        "a1b2c3d4e5f60003"
+      ]
+    ]
+  },
+  {
+    "id": "a1b2c3d4e5f60003",
+    "type": "http response",
+    "z": "f6a1b2c3d4e5f601",
+    "name": "JSON response",
+    "statusCode": "",
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8"
+    },
+    "x": 640,
+    "y": 120,
+    "wires": []
+  }
+]
